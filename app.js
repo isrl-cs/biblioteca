@@ -48,7 +48,8 @@ async function start(session) {
   if (!session) { me = null; if (chan) { sb.removeChannel(chan); chan = null; } show('login'); return; }
   if (me === session.user.email) return;
   me = session.user.email;
-  const { data: m } = await sb.from('members').select('email,is_owner').eq('email', me.toLowerCase());
+  const { data: m, error: mErr } = await sb.from('members').select('email,is_owner').eq('email', me.toLowerCase());
+  if (mErr) { show('noaccess'); $('#naEmail').textContent = me; $('#noaccess p').textContent = 'Não consegui consultar o acesso: ' + mErr.message; me = null; return; }
   const row = (m || [])[0];
   if (!row) { $('#naEmail').textContent = me; show('noaccess'); me = null; return; }
   isOwner = row.is_owner;

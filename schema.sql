@@ -52,3 +52,8 @@ insert into storage.buckets (id, name, public) values ('covers', 'covers', true)
 drop policy if exists "membros enviam capas" on storage.objects;
 create policy "membros enviam capas" on storage.objects for insert to authenticated
   with check (bucket_id = 'covers' and public.is_member());
+
+-- Permissões de acesso pela API (projetos novos do Supabase não liberam sozinhos)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.books, public.members to authenticated;
+grant execute on function public.is_member(), public.is_owner() to authenticated;
