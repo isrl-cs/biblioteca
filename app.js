@@ -142,12 +142,18 @@ function openDlg(b) {
 $('#addBtn').onclick = () => openDlg(null);
 $('#cancelB').onclick = () => $('#dlg').close();
 
-async function searchCovers(title, author) {
-  const q = `intitle:${title.replace(/\(.*?\)/g, '').trim()}` + (author ? ` inauthor:${author.split(/\s+/).pop()}` : '');
-  const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=12&q=' + encodeURIComponent(q));
-  if (!r.ok) throw new Error(r.status === 429 ? 'limite do Google Livros, tente mais tarde' : 'busca falhou');
+async function gb(q) {
+  const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=12&printType=books&q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error(r.status === 429 ? 'limite do Google Livros, tente mais tarde' : 'busca falhou (' + r.status + ')');
   const d = await r.json();
-  return [...new Set((d.items || []).map(i => i.volumeInfo?.imageLinks?.thumbnail).filter(Boolean).map(u => u.replace('http://', 'https://').replace('&edge=curl', '')))];
+  return (d.items || []).map(i => i.volumeInfo?.imageLinks?.thumbnail).filter(Boolean).map(u => u.replace('http://', 'https://').replace('&edge=curl', ''));
+}
+async function searchCovers(title, author) {
+  const t = title.replace(/\(.*?\)/g, '').replace(/[–-]\s*Vol\.?\s*\d+/i, '').trim();
+  const last = author ? author.split(/\s+/).pop() : '';
+  let urls = await gb(`intitle:${t}` + (last ? ` inauthor:${last}` : ''));
+  if (!urls.length) urls = await gb(`${t} ${author || ''}`.trim());
+  return [...new Set(urls)];
 }
 $('#findB').onclick = async () => {
   const t = $('#fT').value.trim(); if (!t) return;
@@ -198,23 +204,26 @@ $('#delB').onclick = async () => {
 
 /* ---------- Capas automáticas (Google Livros, do próprio aparelho) ---------- */
 let coverRun = false;
-async function autoCovers() {
+async function autoCovers(force) {
   if (coverRun) return; coverRun = true;
-  const todo = books.filter(b => !b.cover_url && !b.cover_checked);
-  let found = 0;
+  const todo = books.filter(b => !b.cover_url && (force || !b.cover_checked));
+  let found = 0, i = 0, err = '';
   for (const b of todo) {
     if (!me) break;
+    i++; $('#status').textContent = `Buscando capas: ${i} de ${todo.length} (${found} encontradas)`;
     try {
       const urls = await searchCovers(b.title, b.author);
-      b.cover_checked = true; if (urls[0]) { b.cover_url = urls[0]; found++; }
-      await sb.from('books').update({ cover_url: b.cover_url || null, cover_checked: true }).eq('id', b.id);
-      render();
-    } catch (err) { if (/limite/.test(err.message)) break; }
-    await new Promise(r => setTimeout(r, 1200));
+      const url = urls[0] || null;
+      const { error } = await sb.from('books').update({ cover_url: url, cover_checked: true }).eq('id', b.id);
+      if (error) { err = error.message; break; }
+      b.cover_checked = true; if (url) { b.cover_url = url; found++; render(); }
+    } catch (e) { err = e.message; if (/limite/.test(e.message)) break; }
+    await new Promise(r => setTimeout(r, 700));
   }
-  if (found) toast(`${found} capas encontradas`);
+  $('#status').textContent = todo.length ? `Capas: ${found} encontradas` + (err ? `. Parou com erro: ${err}` : '') + (todo.length - found ? `. ${todo.length - found} sem capa, dá para enviar foto.` : '') : '';
   coverRun = false;
 }
+$('#coversBtn').onclick = () => { $('#menu').hidden = true; autoCovers(true); };
 
 /* ---------- Compartilhar ---------- */
 async function loadMembers() {

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Biblioteca">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <section id="login" class="screen" hidden>
@@ -39,7 +39,7 @@
  <header class="head">
   <h1>Início</h1>
   <div class="me"><button class="avatar" id="avatar" aria-haspopup="menu" aria-expanded="false">?</button>
-   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" id="shareBtn">Compartilhar estante</button><button role="menuitem" id="outBtn">Sair</button></div></div>
+   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" id="coversBtn">Buscar capas que faltam</button><button role="menuitem" id="shareBtn">Compartilhar estante</button><button role="menuitem" id="outBtn">Sair</button></div></div>
  </header>
  <div class="searchrow"><input id="q" type="search" placeholder="Buscar livros ou autores" aria-label="Buscar"><button class="addbtn" id="addBtn" aria-label="Adicionar livro">+</button></div>
  <p class="status" id="status"></p>
@@ -92,8 +92,8 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
