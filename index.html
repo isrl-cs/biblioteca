@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Biblioteca da Isadora</title>
+<meta name="theme-color" content="#1f3fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblioteca">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="login" class="screen" hidden>
+  <form id="loginForm" class="card">
+    <h1 class="appname">Biblioteca</h1>
+    <p class="muted" id="loginMsg">Entre com seu e-mail e senha.</p>
+    <label>E-mail<input id="lEmail" type="email" autocomplete="email" required></label>
+    <label>Senha<input id="lPass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <button class="btn pri" type="submit" id="lBtn">Entrar</button>
+    <button class="link" type="button" id="lToggle">Primeira vez? Criar minha senha</button>
+  </form>
+</section>
+
+<section id="noaccess" class="screen" hidden>
+  <div class="card">
+    <h1 class="appname">Quase lá</h1>
+    <p>Você entrou como <b id="naEmail"></b>, mas este e-mail ainda não tem acesso à estante. Peça para a dona da biblioteca te adicionar em <i>Compartilhar</i>.</p>
+    <button class="btn" id="naOut">Sair</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+<header class="band">
+ <div class="wrap">
+  <div class="top"><h1 class="appname" id="appName">Biblioteca</h1>
+   <div class="topbtns"><button class="ghost" id="shareBtn">Compartilhar</button><button class="ghost" id="outBtn">Sair</button></div></div>
+  <p class="sub" id="sub">Carregando a estante…</p>
+  <div class="prog"><span class="big" id="pct">0%</span><div class="bar"><i id="barI"></i></div><span id="cnt"></span></div>
+  <div class="tools">
+   <input id="q" type="search" placeholder="Buscar por título ou autor" aria-label="Buscar">
+   <div class="seg" role="group" aria-label="Filtro">
+    <button data-f="all" aria-pressed="true">Todos</button><button data-f="read" aria-pressed="false">Lidos</button><button data-f="unread" aria-pressed="false">Não lidos</button>
+   </div>
+   <select id="sort" aria-label="Ordenar"><option value="author">Autor A–Z</option><option value="title">Título A–Z</option><option value="new">Mais recentes</option></select>
+   <button class="add" id="addBtn">+ Adicionar livro</button>
+  </div>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap">
+  <p class="status" id="status"></p>
+  <div class="shelf" id="shelf"></div>
+ </div>
+</main>
+</div>
+
+<dialog id="dlg">
+ <form class="dlg" id="form">
+  <h2 id="dlgT">Editar livro</h2>
+  <div>
+   <div class="cover" id="pv"></div>
+   <label class="up">Foto da capa<input type="file" id="file" accept="image/*"></label>
+   <button type="button" class="up" id="findB">Buscar capa</button>
+  </div>
+  <div class="f">
+   <label>Título<input type="text" id="fT" required></label>
+   <label>Autor<input type="text" id="fA"></label>
+   <label class="chk"><input type="checkbox" id="fR"> Já li este livro</label>
+   <p class="note" id="upNote"></p>
+  </div>
+  <div class="picks" id="picks"></div>
+  <div class="btns">
+   <button type="button" class="btn del" id="delB">Excluir</button>
+   <button type="button" class="btn" id="cancelB">Cancelar</button>
+   <button type="submit" class="btn pri" id="saveB">Salvar</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="shareDlg">
+ <form class="dlg one" id="shareForm">
+  <h2>Compartilhar</h2>
+  <p class="note">Quem estiver nesta lista pode ver e editar a estante. A pessoa entra no app com este e-mail e cria a própria senha.</p>
+  <ul class="members" id="members"></ul>
+  <div class="row" id="addRow"><input type="email" id="mEmail" placeholder="email@exemplo.com" aria-label="E-mail para adicionar"><button class="btn pri" type="submit">Adicionar</button></div>
+  <div class="btns"><button type="button" class="btn" id="shareClose">Fechar</button></div>
+ </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
