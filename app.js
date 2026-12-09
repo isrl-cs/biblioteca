@@ -8,7 +8,7 @@ const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCod
 const safeUrl = u => (typeof u === 'string' && u.startsWith('https://')) ? u : '';
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
 
-document.title = C.APP_NAME; $('#appName').textContent = C.APP_NAME;
+document.title = C.APP_NAME;
 const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 let books = [], filter = 'all', me = null, isOwner = false, editing = null, pendingCover = null, signup = false, chan = null;
@@ -53,6 +53,7 @@ async function start(session) {
   const row = (m || [])[0];
   if (!row) { $('#naEmail').textContent = me; show('noaccess'); me = null; return; }
   isOwner = row.is_owner;
+  $('#avatar').textContent = me[0].toUpperCase();
   $('#shareBtn').hidden = !isOwner;
   show('app');
   await load();
@@ -68,22 +69,42 @@ async function load() {
 }
 const coverHTML = b => {
   const src = safeUrl(b.cover_url);
-  return (src ? `<img src="${esc(src)}" alt="Capa de ${esc(b.title)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="gen" style="background:${hue(b.title)}"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`) + (b.read ? '<span class="stamp">Lido</span>' : '');
+  return (src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="gen" style="background:linear-gradient(160deg,${hue(b.title)},${hue(b.author + 'x')})"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`) + (b.read ? '<span class="chk" aria-label="Lido">✓</span>' : '');
 };
+const itemHTML = (b, tog) => `<div class="item" data-id="${esc(b.id)}"><button class="cv" data-act="edit" aria-label="${esc(b.title)}">${coverHTML(b)}</button>
+  <p class="it">${esc(b.title)}</p><p class="ia">${esc(b.author || 'Autor desconhecido')}</p>${tog ? `<button class="tog" data-act="tog" aria-pressed="${!!b.read}">${b.read ? 'Lido ✓' : 'Marcar como lido'}</button>` : ''}</div>`;
+const rail = (sel, list) => { $(sel).innerHTML = list.length ? list.map(b => itemHTML(b)).join('') : '<p class="empty">Nada por aqui ainda.</p>'; };
+const byNew = (x, y) => String(y.created_at).localeCompare(String(x.created_at));
+const byUpd = (x, y) => String(y.updated_at).localeCompare(String(x.updated_at));
+const pick = (list, seed) => list.length ? list[seed % list.length] : null;
+function highlights() {
+  const total = books.length, read = books.filter(b => b.read), unread = books.filter(b => !b.read), p = total ? Math.round(read.length * 100 / total) : 0;
+  const day = Math.floor(Date.now() / 864e5);
+  const next = pick(unread, day), last = [...read].sort(byUpd)[0];
+  const counts = {}; books.forEach(b => { if (b.author) counts[b.author] = (counts[b.author] || 0) + 1; });
+  const [topA, topN] = Object.entries(counts).sort((x, y) => y[1] - x[1])[0] || ['', 0];
+  const bookCard = (lab, b, cap) => b ? `<div class="hl"><p class="lab">${lab}</p><button class="big" data-id="${esc(b.id)}" data-act="edit" style="background:${hue(b.title)}"><span class="art">${safeUrl(b.cover_url) ? `<img src="${esc(b.cover_url)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="cv">${coverHTML({ ...b, read: false })}</span></span><span class="cap"><b>${esc(b.title)}</b>${esc(cap)}</span></button></div>` : '';
+  $('#hl').innerHTML = [
+    `<div class="hl"><p class="lab">Seu progresso</p><div class="big" style="background:linear-gradient(160deg,#ff8a5b,#e5446d 60%,#b8326d)"><span class="art"><span><span class="num">${p}%</span><br><span>da estante lida</span></span></span><span class="cap"><b>${read.length} de ${total} livros</b>${unread.length} esperando a vez</span></div></div>`,
+    bookCard('Sugestão do dia', next, next ? next.author : ''),
+    bookCard('Lido recentemente', last, last ? last.author : ''),
+    topA ? `<div class="hl"><p class="lab">Autor mais presente</p><button class="big" data-author="${esc(topA)}" style="background:linear-gradient(160deg,#2b2d42,#0f4c75)"><span class="art"><span class="word">${esc(topA)}</span></span><span class="cap"><b>${topN} livros na estante</b>Toque para ver todos</span></button></div>` : ''
+  ].join('');
+}
 function render() {
-  const total = books.length, read = books.filter(b => b.read).length, p = total ? Math.round(read * 100 / total) : 0;
-  $('#pct').textContent = p + '%'; $('#barI').style.width = p + '%';
-  $('#cnt').textContent = `${read} de ${total} ${total === 1 ? 'livro lido' : 'livros lidos'}`;
-  $('#sub').textContent = total ? `${total} livros na estante, ${total - read} esperando a vez.` : 'Sua estante ainda está vazia.';
   const q = norm($('#q').value), s = $('#sort').value;
+  $('#home').hidden = !!q;
+  $('#allT').textContent = q ? 'Resultados' : 'Toda a estante';
+  if (!q) {
+    highlights();
+    rail('#r-new', [...books].sort(byNew).slice(0, 20));
+    rail('#r-unread', books.filter(b => !b.read).sort(() => 0).slice(0, 30));
+    rail('#r-read', books.filter(b => b.read).sort(byUpd).slice(0, 30));
+  }
   const key = b => { const a = String(b.author || '').trim().split(/\s+/); return norm(a[a.length - 1] + ' ' + b.title); };
   const list = books.filter(b => (filter === 'all' || (filter === 'read') === !!b.read) && (!q || norm(b.title + ' ' + b.author).includes(q)));
-  list.sort(s === 'title' ? (x, y) => norm(x.title).localeCompare(norm(y.title)) : s === 'new' ? (x, y) => String(y.created_at).localeCompare(String(x.created_at)) : (x, y) => key(x).localeCompare(key(y)));
-  $('#shelf').innerHTML = list.length ? list.map(b => `<article class="book" data-id="${esc(b.id)}">
-    <button class="cover" data-act="edit" aria-label="Editar ${esc(b.title)}">${coverHTML(b)}</button>
-    <div><p class="t">${esc(b.title)}</p><p class="a">${esc(b.author || 'Autor desconhecido')}</p></div>
-    <button class="tog" data-act="tog" aria-pressed="${!!b.read}"><span class="sw"></span>${b.read ? 'Lido' : 'Não lido'}</button>
-  </article>`).join('') : '<p class="status">Nenhum livro encontrado.</p>';
+  list.sort(s === 'title' ? (x, y) => norm(x.title).localeCompare(norm(y.title)) : s === 'new' ? byNew : (x, y) => key(x).localeCompare(key(y)));
+  $('#shelf').innerHTML = list.length ? list.map(b => itemHTML(b, true)).join('') : '<p class="empty">Nenhum livro encontrado.</p>';
 }
 async function save(b) {
   const row = { title: b.title, author: b.author, read: b.read, cover_url: b.cover_url || null, cover_checked: !!b.cover_checked, updated_at: new Date().toISOString() };
@@ -91,12 +112,17 @@ async function save(b) {
   if (error) { toast('Erro ao salvar: ' + error.message); return false; }
   return true;
 }
-$('#shelf').addEventListener('click', async e => {
+$('#app').addEventListener('click', async e => {
+  const au = e.target.closest('[data-author]');
+  if (au) { $('#q').value = au.dataset.author; render(); $('#allT').scrollIntoView({ behavior: 'smooth' }); return; }
   const btn = e.target.closest('[data-act]'); if (!btn) return;
-  const b = books.find(x => x.id === btn.closest('.book').dataset.id); if (!b) return;
+  const host = btn.closest('[data-id]'); if (!host) return;
+  const b = books.find(x => x.id === host.dataset.id); if (!b) return;
   if (btn.dataset.act === 'tog') { b.read = !b.read; render(); if (!(await save(b))) { b.read = !b.read; render(); } }
   else openDlg(b);
 });
+$('#avatar').onclick = e => { e.stopPropagation(); const m = $('#menu'); m.hidden = !m.hidden; $('#avatar').setAttribute('aria-expanded', !m.hidden); };
+document.addEventListener('click', e => { if (!e.target.closest('.me')) $('#menu').hidden = true; });
 document.querySelectorAll('.seg button').forEach(bt => bt.addEventListener('click', () => { filter = bt.dataset.f; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === bt)); render(); }));
 $('#q').addEventListener('input', render); $('#sort').addEventListener('change', render);
 
@@ -195,7 +221,7 @@ async function loadMembers() {
   const { data } = await sb.from('members').select('email,is_owner').order('added_at');
   $('#members').innerHTML = (data || []).map(m => `<li><span>${esc(m.email)}${m.is_owner ? ' (dona)' : ''}</span>${m.is_owner ? '' : `<button type="button" data-e="${esc(m.email)}">Remover</button>`}</li>`).join('');
 }
-$('#shareBtn').onclick = async () => { await loadMembers(); $('#shareDlg').showModal(); };
+$('#shareBtn').onclick = async () => { $('#menu').hidden = true; await loadMembers(); $('#shareDlg').showModal(); };
 $('#shareClose').onclick = () => $('#shareDlg').close();
 $('#shareForm').onsubmit = async e => {
   e.preventDefault(); const email = $('#mEmail').value.trim().toLowerCase(); if (!email) return;

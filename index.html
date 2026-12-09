@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Biblioteca da Isadora</title>
-<meta name="theme-color" content="#1f3fd1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Biblioteca">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -35,27 +35,26 @@
 </section>
 
 <div id="app" hidden>
-<header class="band">
- <div class="wrap">
-  <div class="top"><h1 class="appname" id="appName">Biblioteca</h1>
-   <div class="topbtns"><button class="ghost" id="shareBtn">Compartilhar</button><button class="ghost" id="outBtn">Sair</button></div></div>
-  <p class="sub" id="sub">Carregando a estante…</p>
-  <div class="prog"><span class="big" id="pct">0%</span><div class="bar"><i id="barI"></i></div><span id="cnt"></span></div>
-  <div class="tools">
-   <input id="q" type="search" placeholder="Buscar por título ou autor" aria-label="Buscar">
-   <div class="seg" role="group" aria-label="Filtro">
-    <button data-f="all" aria-pressed="true">Todos</button><button data-f="read" aria-pressed="false">Lidos</button><button data-f="unread" aria-pressed="false">Não lidos</button>
-   </div>
-   <select id="sort" aria-label="Ordenar"><option value="author">Autor A–Z</option><option value="title">Título A–Z</option><option value="new">Mais recentes</option></select>
-   <button class="add" id="addBtn">+ Adicionar livro</button>
-  </div>
+<main class="page">
+ <header class="head">
+  <h1>Início</h1>
+  <div class="me"><button class="avatar" id="avatar" aria-haspopup="menu" aria-expanded="false">?</button>
+   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" id="shareBtn">Compartilhar estante</button><button role="menuitem" id="outBtn">Sair</button></div></div>
+ </header>
+ <div class="searchrow"><input id="q" type="search" placeholder="Buscar livros ou autores" aria-label="Buscar"><button class="addbtn" id="addBtn" aria-label="Adicionar livro">+</button></div>
+ <p class="status" id="status"></p>
+ <div id="home">
+  <section><h2>Destaques</h2><div class="rail picks4" id="hl"></div></section>
+  <section><h2>Adicionados recentemente</h2><div class="rail" id="r-new"></div></section>
+  <section><h2>Para ler a seguir</h2><div class="rail" id="r-unread"></div></section>
+  <section><h2>Já lidos</h2><div class="rail" id="r-read"></div></section>
  </div>
-</header>
-<main class="band">
- <div class="wrap">
-  <p class="status" id="status"></p>
-  <div class="shelf" id="shelf"></div>
- </div>
+ <section>
+  <div class="allhead"><h2 id="allT">Toda a estante</h2>
+   <div class="ctrls"><div class="seg" role="group" aria-label="Filtro"><button data-f="all" aria-pressed="true">Todos</button><button data-f="unread" aria-pressed="false">Para ler</button><button data-f="read" aria-pressed="false">Lidos</button></div>
+   <select id="sort" aria-label="Ordenar"><option value="author">Autor</option><option value="title">Título</option><option value="new">Recentes</option></select></div></div>
+  <div class="grid" id="shelf"></div>
+ </section>
 </main>
 </div>
 
