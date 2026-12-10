@@ -58,7 +58,8 @@ async function start(session) {
   show('app');
   await load();
   chan = sb.channel('books').on('postgres_changes', { event: '*', schema: 'public', table: 'books' }, load).subscribe();
-  autoCovers();
+  let once = false; try { once = !localStorage.getItem('covers-ol'); localStorage.setItem('covers-ol', '1'); } catch (e) {}
+  autoCovers(once);
 }
 
 /* ---------- Estante ---------- */
@@ -148,11 +149,26 @@ async function gb(q) {
   const d = await r.json();
   return (d.items || []).map(i => i.volumeInfo?.imageLinks?.thumbnail).filter(Boolean).map(u => u.replace('http://', 'https://').replace('&edge=curl', ''));
 }
+async function ol(params) {
+  const r = await fetch('https://openlibrary.org/search.json?limit=10&fields=cover_i,title&' + new URLSearchParams(params));
+  if (!r.ok) throw new Error('busca no Open Library falhou (' + r.status + ')');
+  const d = await r.json();
+  return (d.docs || []).filter(x => x.cover_i).map(x => `https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`);
+}
 async function searchCovers(title, author) {
-  const t = title.replace(/\(.*?\)/g, '').replace(/[–-]\s*Vol\.?\s*\d+/i, '').trim();
+  const t = title.replace(/\(.*?\)/g, '').replace(/[–-]\s*Vol\.?\s*\d+/i, '').replace(/^Love:\s*/i, '').trim();
   const last = author ? author.split(/\s+/).pop() : '';
-  let urls = await gb(`intitle:${t}` + (last ? ` inauthor:${last}` : ''));
-  if (!urls.length) urls = await gb(`${t} ${author || ''}`.trim());
+  let urls = [], err = null;
+  const tries = [
+    () => ol(last ? { title: t, author: last } : { title: t }),
+    () => ol({ q: `${t} ${author || ''}`.trim() }),
+    () => gb(`intitle:${t}` + (last ? ` inauthor:${last}` : ''))
+  ];
+  for (const f of tries) {
+    try { urls = urls.concat(await f()); } catch (e) { err = e; }
+    if (urls.length >= 3) break;
+  }
+  if (!urls.length && err) throw err;
   return [...new Set(urls)];
 }
 $('#findB').onclick = async () => {
@@ -217,7 +233,7 @@ async function autoCovers(force) {
       const { error } = await sb.from('books').update({ cover_url: url, cover_checked: true }).eq('id', b.id);
       if (error) { err = error.message; break; }
       b.cover_checked = true; if (url) { b.cover_url = url; found++; render(); }
-    } catch (e) { err = e.message; if (/limite/.test(e.message)) break; }
+    } catch (e) { err = e.message; if (/limite|429|failed to fetch/i.test(e.message)) break; }
     await new Promise(r => setTimeout(r, 700));
   }
   $('#status').textContent = todo.length ? `Capas: ${found} encontradas` + (err ? `. Parou com erro: ${err}` : '') + (todo.length - found ? `. ${todo.length - found} sem capa, dá para enviar foto.` : '') : '';
